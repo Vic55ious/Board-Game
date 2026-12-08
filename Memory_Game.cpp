@@ -2,61 +2,45 @@
 #include <iostream>
 #include <limits>
 
-// ==================== MemoryBoard ====================
 
 MemoryBoard::MemoryBoard()
     : bgf::Board<char>(3, 3, BLANK) {
 }
-//بنعمل3 صفوف في 3 عواميد، ونملاهم كلهم بمسافات فاضية
+
 
 
 bool MemoryBoard::update_board(const bgf::Move<char>& move) {
 
     
-    // نيسجل نقلة اللاعب
-    
     int x = move.get_x();
     
-    // نشوف اللاعب عايز يلعب في أنهي صف 
-    
     int y = move.get_y();
-    
-    // نشوف اللاعب عايز يلعب في أنهي عمود 
-    
+        
     char sym = move.get_symbol();
-    
-    // نشوف اللاعب ده هيلعب اكس ولا او
-    
+        
     if (!in_bounds(x, y) || board[x][y] != BLANK) {
     
         return false;
     
     }
-    //بيتأكد الأول هل المربع ده بره البوردة أو حد لعب فيه قبل كده لو آه بيرفض النقلة 
     
     board[x][y] = sym;
-    //لو المربع تمام وفاضي بيكتب جواه X أو O
     
     ++n_moves;
-    // بيزوّد عداد النقلات واحد
     
     return true;
 }
 
 bool MemoryBoard::is_win(const bgf::Player<char>& player) const {
-  //بيشوف حد كسب ولا لأ
     
     char s = player.get_symbol();
 
     for (int i = 0; i < 3; ++i) {
     
-        //بيلف على الـ 3 صفوف والـ 3 عواميد واحد واحد
         if ((board[i][0] == s && board[i][1] == s && board[i][2] == s) ||
             
-            //بيشوف هل الصف ده كله مليان بنفس الحرف
             
             (board[0][i] == s && board[1][i] == s && board[2][i] == s)) {
-            //بيشوف هل العمود ده كله مليان بنفس الحرف
             
             return true;
         }
@@ -65,24 +49,18 @@ bool MemoryBoard::is_win(const bgf::Player<char>& player) const {
     
     
     return (board[0][0] == s && board[1][1] == s && board[2][2] == s) ||
-       // بيشوف الخط المايلمن فوق شمال لتحت يمين لو كله نفس الحرف
          
         (board[0][2] == s && board[1][1] == s && board[2][0] == s);
 }
-// بيشوف الخط المايلمن فوق يمين لتحت شمال لو كله نفس الحرف
 bool MemoryBoard::is_draw(const bgf::Player<char>& player) const {
-  //  بيشوف اللعبة خلصت تعادل ولا لأ
     
     return n_moves == 9 && !is_win(player);
 }
-// هنا لو ال 9 مربعات اتملوا ومحدش كسب يبقى تعادل
 
 std::vector<std::vector<char>> MemoryBoard::get_display_matrix() const {
 
-    // للعب الحقيقى
     std::vector<std::vector<char>> hidden_board(rows, std::vector<char>(columns, HIDDEN));
 
-    //تملاها كلها بعلامات استفهام ? عشان تخبي اللعب الحقيقي
     return hidden_board;
 
 
@@ -90,7 +68,6 @@ std::vector<std::vector<char>> MemoryBoard::get_display_matrix() const {
 
 std::vector<bgf::Move<char>> MemoryBoard::get_valid_moves(char symbol) const {
 
-    //دي اللي بتعرف الكمبيوتر إيه الأماكن اللي لسه فاضية.
     std::vector<bgf::Move<char>> moves;
 
 
@@ -99,14 +76,12 @@ std::vector<bgf::Move<char>> MemoryBoard::get_valid_moves(char symbol) const {
 
     for (int i = 0; i < rows; ++i) {
 
-//بتلف على كل مربعات البوردة مربع مربع
 
         for (int j = 0; j < columns; ++j) {
 
 
             if (board[i][j] == BLANK) {
 
-                //كل ما نلاقي مربع فاضي، تكتب مكانه في الورقة
                 moves.emplace_back(i, j, symbol);
 
 
@@ -120,7 +95,6 @@ std::vector<bgf::Move<char>> MemoryBoard::get_valid_moves(char symbol) const {
 
 }
 
-// ==================== MemoryConsoleUI ====================
 
 
 MemoryConsoleUI::MemoryConsoleUI()
