@@ -1,24 +1,24 @@
 // File with team details and who did which part of the code
-SECTION:       S05
+SECTION:       S15-S16
 
-ZIP_FILE:      CS213_A2_Part2_S05_ID1_ID2_ID3_ID4.zip
+ZIP_FILE:      A3_S15-S16_Part1_AYA_20250537_20250440_20250318_20251442.zip
 
-ID1:           20250001
-NAME1:         Full Name
-FILES1:        Memory.h, Memory.cpp
+ID1:           20250537
+NAME1:         Mohamed Ahmed Mohamed Mohamed Abu Khuzaim
+FILES1:        
 
-ID2:           20250002
-NAME2:         Full Name
-FILES2:        CPU.h, CPU.cpp
+ID2:           20250440
+NAME2:         Omar Mohamed Mohamed Mokhtar
+FILES2:        main.cpp (Menu)
 
-ID3:           20250003
-NAME3:         Full Name
-FILES3:        Machine.h, Machine.cpp
+ID3:           20251442
+NAME3:         Mai Hussain Ahmed
+FILES3:        Memory.h - Memory.cpp
 
-ID4:           20250004
-NAME4:         Full Name
-FILES4:        A2-S05-IDs.cpp
+ID4:           20250318
+NAME4:         Simon Saeed Anwar
+FILES4:        Numerical.h - Numerical.cpp
 
-GITHUB:        https://github.com/...
+GITHUB:        https://github.com/Vic55ious/Board-Game
 VIDEO_DESIGN:  https://youtube.com/...
 VIDEO_GUI:     https://youtube.com/...   (leave blank if no GUI)
