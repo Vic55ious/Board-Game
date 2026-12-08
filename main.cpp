@@ -1,7 +1,6 @@
 #include "BoardGame_Framework.h"
-#include "XO_Game.h"
-#include "Memory_Game.h"
-#include "Numerical_Game.h"
+#include "Memory.h"
+#include "Numerical.h"
 #include <iostream>
 #include <string>
 #include <memory>
@@ -54,9 +53,8 @@ int main()
         cout << "\n==============================\n"
              << "   FCAI Board Games Menu\n"
              << "==============================\n"
-             << "1. Classic X-O (3x3)\n"
-             << "2. Memory Tic Tac Toe\n"
-             << "3. Numerical Tic Tac Toe\n"
+             << "1. Memory Tic Tac Toe\n"
+             << "2. Numerical Tic Tac Toe\n"
              << "0. Exit\n"
              << "==============================\n"
              << "Choose a game: ";
@@ -75,18 +73,11 @@ int main()
         case 1:
             do
             {
-                play<XOBoard, XOConsoleUI>();
-            } while (ask("Do you want to play Classic X-O again?"));
-            break;
-
-        case 2:
-            do
-            {
                 play<MemoryBoard, MemoryConsoleUI>();
             } while (ask("Do you want to play Memory Tic Tac Toe again?"));
             break;
 
-        case 3:
+        case 2:
             do
             {
                 play<NumericalBoard, NumericalConsoleUI, int>();
