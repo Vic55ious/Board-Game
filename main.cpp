@@ -1,6 +1,7 @@
 #include "BoardGame_Framework.h"
 #include "XO_Game.h"
 #include "Memory_Game.h"
+#include "Numerical_Game.h"
 #include <iostream>
 #include <string>
 #include <memory>
@@ -9,87 +10,99 @@
 using namespace std;
 
 // Clear the input buffer
-void clear(){
+void clear()
+{
     cin.clear();
     cin.ignore(numeric_limits<streamsize>::max(), '\n');
 }
 
-// Ask a yes/no question 
-bool ask (const string& question) {
+// Ask a yes/no question
+bool ask(const string &question)
+{
     string answer;
-    while (true) {
+    while (true)
+    {
         cout << question << " (y/n): ";
         cin >> answer;
         clear();
-        if (answer == "y" || answer == "Y") return true;
-        if (answer == "n" || answer == "N") return false;
+        if (answer == "y" || answer == "Y")
+            return true;
+        if (answer == "n" || answer == "N")
+            return false;
         cout << "Invalid input. Please enter 'y' or 'n'.\n";
     }
 }
 
-
 template <typename BoardT, typename UIT, typename SymbolT = char>
-void play() {
+void play()
+{
     auto ui = make_shared<UIT>();
     auto board = make_shared<BoardT>();
     auto players = ui->setup_players();
     bgf::GameEngine<SymbolT> game(board, players, ui);
     game.run();
-    if (cin.fail()) {
+    if (cin.fail())
+    {
         clear();
     }
 }
 
-
-int main() {
-    while (true) {
-            cout << "\n==============================\n"
-                 << "   FCAI Board Games Menu\n"
-                 << "==============================\n"
-                 << "1. Classic X-O (3x3)\n"
-                 << "2. Memory Tic Tac Toe\n"
-                 << "3. Numerical Tic Tac Toe\n"
-                 << "0. Exit\n"
-                 << "==============================\n"
-                 << "Choose a game: ";
+int main()
+{
+    while (true)
+    {
+        cout << "\n==============================\n"
+             << "   FCAI Board Games Menu\n"
+             << "==============================\n"
+             << "1. Classic X-O (3x3)\n"
+             << "2. Memory Tic Tac Toe\n"
+             << "3. Numerical Tic Tac Toe\n"
+             << "0. Exit\n"
+             << "==============================\n"
+             << "Choose a game: ";
 
         int choice;
-        if (!(cin >> choice)) {
-        cout << "Invalid input. Please enter a number.\n";
+        if (!(cin >> choice))
+        {
+            cout << "Invalid input. Please enter a number.\n";
+            clear();
+            continue;
+        }
         clear();
-        continue;
-}
-clear();
 
-        switch (choice) {
+        switch (choice)
+        {
         case 1:
-            do {
+            do
+            {
                 play<XOBoard, XOConsoleUI>();
             } while (ask("Do you want to play Classic X-O again?"));
             break;
 
         case 2:
-            do {
+            do
+            {
                 play<MemoryBoard, MemoryConsoleUI>();
             } while (ask("Do you want to play Memory Tic Tac Toe again?"));
             break;
 
         case 3:
-        cout << "Numerical Tic Tac Toe is not implemented yet.\n";
-           /* do {
-                play<NumericalBoard, NumericalConsoleUI>();
-            } while (ask("Do you want to play Numerical Tic Tac Toe again?")); */
+            do
+            {
+                play<NumericalBoard, NumericalConsoleUI, int>();
+            } while (ask("Do you want to play Numerical Tic Tac Toe again?"));
             break;
 
         case 0:
-            if (ask("Are you sure you want to exit?")) {
+            if (ask("Are you sure you want to exit?"))
+            {
                 cout << "Exiting the game. Goodbye!\n";
                 return 0;
             }
             break;
 
         default:
-        cout << "Invalid choice. Try again.\n";
+            cout << "Invalid choice. Try again.\n";
             break;
         }
     }
