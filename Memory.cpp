@@ -71,20 +71,31 @@ MemoryConsoleUI::MemoryConsoleUI()
 } 
 
 std::array<std::shared_ptr<bgf::Player<char>>, 2> MemoryConsoleUI::setup_players() { // Setting up both players
-    auto make_player = [this](const std::string& label, char sym) -> std::shared_ptr<bgf::Player<char>> { 
+    auto make_player = [this](const std::string& label, char sym) -> std::shared_ptr<bgf::Player<char>> {
         std::string name = prompt_player_name(label); // Prompts the user to enter the player's name
-        bgf::PlayerType type = prompt_player_type(label); // Prompts the user to choose the player's type (Human or Random)
 
-        if (type == bgf::PlayerType::RANDOM) {
+        // Show only the 2 options this game supports (no Smart AI)
+        std::cout << "Choose " << label << " type:\n"
+                  << "1. Human\n"
+                  << "2. Random Computer\n> ";
+
+        int choice = 1;
+        while (!(std::cin >> choice) || choice < 1 || choice > 2) { // Repeat until the input is 1 or 2
+            std::cin.clear();                                                   // Reset cin after a bad input (e.g. letters)
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n'); // Throw away the rest of the bad line
+            std::cout << "Invalid choice. Enter 1 or 2: ";
+        }
+
+        if (choice == 2) {
             return std::make_shared<bgf::RandomPlayer<char>>(name, sym);
-        } 
-        return std::make_shared<bgf::Player<char>>(name, sym, bgf::PlayerType::HUMAN); 
-    }; 
+        }
+        return std::make_shared<bgf::Player<char>>(name, sym, bgf::PlayerType::HUMAN);
+    };
 
     return { // Returns the array of the two players
-        make_player("Player X", 'X'), 
+        make_player("Player X", 'X'),
         make_player("Player O", 'O')
-    }; 
+    };
 }
 
 std::optional<bgf::Move<char>> MemoryConsoleUI::get_human_move(const bgf::Player<char>& player) { // Reading a human move
