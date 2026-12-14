@@ -1,0 +1,212 @@
+#include "5x5 Tic-Tac-Toe.h"
+#include <iostream>
+#include <limits>
+
+using namespace std;
+
+// ==================== FiveByFiveBoard ====================
+
+FiveByFiveBoard::FiveByFiveBoard()
+    : bgf::Board<char>(5, 5, ' ')
+{
+}
+
+int FiveByFiveBoard::count_three(char sym) const
+{
+    int count = 0;
+
+    // Check rows
+    for (int i = 0; i < 5; i++)
+    {
+        for (int j = 0; j < 3; j++)
+        {
+            if (board[i][j] == sym && board[i][j + 1] == sym && board[i][j + 2] == sym)
+            {
+                count++;
+            }
+        }
+    }
+
+    // Check columns
+    for (int i = 0; i < 3; i++)
+    {
+        for (int j = 0; j < 5; j++)
+        {
+            if (board[i][j] == sym && board[i + 1][j] == sym && board[i + 2][j] == sym)
+            {
+                count++;
+            }
+        }
+    }
+
+    // Check main diagonals (top-left to bottom-right)
+    for (int i = 0; i < 3; i++)
+    {
+        for (int j = 0; j < 3; j++)
+        {
+            if (board[i][j] == sym && board[i + 1][j + 1] == sym && board[i + 2][j + 2] == sym)
+            {
+                count++;
+            }
+        }
+    }
+
+    // Check anti-diagonals (top-right to bottom-left)
+    for (int i = 0; i < 3; i++)
+    {
+        for (int j = 2; j < 5; j++)
+        {
+            if (board[i][j] == sym && board[i + 1][j - 1] == sym && board[i + 2][j - 2] == sym)
+            {
+                count++;
+            }
+        }
+    }
+
+    return count;
+}
+
+bool FiveByFiveBoard::update_board(const bgf::Move<char> &move)
+{
+    int x = move.get_x();
+    int y = move.get_y();
+
+    if (!in_bounds(x, y) || board[x][y] != BLANK || n_moves >= 24)
+    {
+        return false;
+    }
+
+    board[x][y] = move.get_symbol();
+    n_moves++;
+    return true;
+}
+
+bool FiveByFiveBoard::is_win(const bgf::Player<char> &player) const
+{
+    if (n_moves < 24)
+    {
+        return false;
+    }
+
+    char sym = player.get_symbol();
+    char other = (sym == 'X') ? 'O' : 'X';
+
+    return count_three(sym) > count_three(other);
+}
+
+bool FiveByFiveBoard::is_lose(const bgf::Player<char> &player) const
+{
+    if (n_moves < 24)
+    {
+        return false;
+    }
+
+    char sym = player.get_symbol();
+    char other = (sym == 'X') ? 'O' : 'X';
+
+    return count_three(sym) < count_three(other);
+}
+
+bool FiveByFiveBoard::is_draw(const bgf::Player<char> &player) const
+{
+    if (n_moves < 24)
+    {
+        return false;
+    }
+
+    char sym = player.get_symbol();
+    char other = (sym == 'X') ? 'O' : 'X';
+
+    return count_three(sym) == count_three(other);
+}
+
+vector<bgf::Move<char>> FiveByFiveBoard::get_valid_moves(char symbol) const
+{
+    vector<bgf::Move<char>> moves;
+
+    if (n_moves >= 24)
+    {
+        return moves;
+    }
+
+    for (int i = 0; i < 5; i++)
+    {
+        for (int j = 0; j < 5; j++)
+        {
+            if (board[i][j] == BLANK)
+            {
+                moves.push_back(bgf::Move<char>(i, j, symbol));
+            }
+        }
+    }
+
+    return moves;
+}
+
+// ==================== FiveByFiveConsoleUI ====================
+
+FiveByFiveConsoleUI::FiveByFiveConsoleUI()
+    : bgf::ConsoleUI<char>(3)
+{
+}
+
+array<shared_ptr<bgf::Player<char>>, 2> FiveByFiveConsoleUI::setup_players()
+{
+    array<shared_ptr<bgf::Player<char>>, 2> players;
+
+    // Player 1 (X)
+    string name1 = prompt_player_name("Player X");
+    bgf::PlayerType type1 = prompt_player_type("Player X");
+    if (type1 == bgf::PlayerType::HUMAN)
+    {
+        players[0] = make_shared<bgf::Player<char>>(name1, 'X', bgf::PlayerType::HUMAN);
+    }
+    else
+    {
+        players[0] = make_shared<bgf::RandomPlayer<char>>(name1, 'X');
+    }
+
+    // Player 2 (O)
+    string name2 = prompt_player_name("Player O");
+    bgf::PlayerType type2 = prompt_player_type("Player O");
+    if (type2 == bgf::PlayerType::HUMAN)
+    {
+        players[1] = make_shared<bgf::Player<char>>(name2, 'O', bgf::PlayerType::HUMAN);
+    }
+    else
+    {
+        players[1] = make_shared<bgf::RandomPlayer<char>>(name2, 'O');
+    }
+
+    return players;
+}
+
+optional<bgf::Move<char>> FiveByFiveConsoleUI::get_human_move(const bgf::Player<char> &player)
+{
+    int x, y;
+
+    cout << "\n"
+         << player.get_name() << " (" << player.get_symbol() << "), enter row and col (0-4): ";
+
+    while (true)
+    {
+        if (!(cin >> x >> y))
+        {
+            cout << "Invalid input. Enter two numbers (0-4): ";
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            continue;
+        }
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+        if (x < 0 || x > 4 || y < 0 || y > 4)
+        {
+            cout << "Out of bounds. Enter row and col (0-4): ";
+            continue;
+        }
+
+        break;
+    }
+
+    return bgf::Move<char>(x, y, player.get_symbol());
+}
