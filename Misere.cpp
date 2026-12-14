@@ -1,4 +1,5 @@
 #include "Misere.h"
+#include <algorithm>
 #include <iostream>
 #include <limits>
 
@@ -56,6 +57,88 @@ std::vector<bgf::Move<char>> MisereBoard::get_valid_moves(char symbol) const {
     return moves;
 }
 
+bool MisereBoard::undo_move(const bgf::Move<char>& move) {
+    int x = move.get_x(); // Extracts the row index from the move
+    int y = move.get_y(); // Extracts the column index from the move
+
+    if (!in_bounds(x, y) || board[x][y] == BLANK) { // Nothing to undo if the cell is outside the board or already empty
+        return false;
+    }
+
+    board[x][y] = BLANK; // Empties the cell again
+    --n_moves;
+    return true;
+}
+
+std::unique_ptr<bgf::Board<char>> MisereBoard::clone() const {
+    return std::make_unique<MisereBoard>(*this); // Copies the whole board (the copy constructor copies the grid and n_moves)
+}
+
+//MisereMinimaxPlayer
+
+MisereMinimaxPlayer::MisereMinimaxPlayer(std::string name, char symbol)
+    : bgf::Player<char>(std::move(name), symbol, bgf::PlayerType::AI) { // Same as a normal player but its type is AI
+}
+
+char MisereMinimaxPlayer::opponent_symbol() const {
+    return (this->symbol == 'X') ? 'O' : 'X'; // The other player uses the other symbol
+}
+
+int MisereMinimaxPlayer::minimax(bgf::Board<char>& sim_board, int depth, bool is_maximizing) const {
+    bgf::Player<char> self_probe(this->name, this->symbol, bgf::PlayerType::AI); // Stand-in for me, because is_lose() needs a Player
+    bgf::Player<char> opp_probe("Opponent", opponent_symbol(), bgf::PlayerType::HUMAN); // Stand-in for the opponent
+
+    if (sim_board.is_lose(self_probe)) return depth - 10; // I completed a line, so I lost (losing later is less bad)
+    if (sim_board.is_lose(opp_probe)) return 10 - depth; // The opponent completed a line, so I won (winning sooner is better)
+    if (sim_board.is_draw(self_probe)) return 0; // Board is full and nobody lost
+
+    if (is_maximizing) { // My turn: I pick the move with the highest score
+        int best_score = std::numeric_limits<int>::min();
+        for (const auto& move : sim_board.get_valid_moves(this->symbol)) {
+            sim_board.update_board(move); // Try the move
+            best_score = std::max(best_score, minimax(sim_board, depth + 1, false)); // See what the opponent can do after it
+            sim_board.undo_move(move); // Take the move back (backtracking)
+        }
+        return best_score;
+    }
+    else { // Opponent's turn: he picks the move with the lowest score for me
+        int best_score = std::numeric_limits<int>::max();
+        for (const auto& move : sim_board.get_valid_moves(opponent_symbol())) {
+            sim_board.update_board(move);
+            best_score = std::min(best_score, minimax(sim_board, depth + 1, true));
+            sim_board.undo_move(move);
+        }
+        return best_score;
+    }
+}
+
+std::optional<bgf::Move<char>> MisereMinimaxPlayer::choose_move() {
+    const bgf::Board<char>* board = this->get_board_ptr(); // The real board (read only)
+    if (!board) return std::nullopt;
+
+    std::unique_ptr<bgf::Board<char>> sim_board = board->clone(); // Private copy to experiment on
+    if (!sim_board) return std::nullopt;
+
+    std::vector<bgf::Move<char>> candidates = sim_board->get_valid_moves(this->symbol); // All moves I can play now
+    if (candidates.empty()) return std::nullopt;
+
+    int best_score = std::numeric_limits<int>::min();
+    std::optional<bgf::Move<char>> best_move = std::nullopt;
+
+    for (const auto& move : candidates) {
+        sim_board->update_board(move); // Try my move
+        int score = minimax(*sim_board, 0, false); // Now it is the opponent's turn
+        sim_board->undo_move(move); // Take it back
+
+        if (score > best_score) { // Keep the best move found so far
+            best_score = score;
+            best_move = move;
+        }
+    }
+
+    return best_move;
+}
+
 //MisereConsoleUI
 
 MisereConsoleUI::MisereConsoleUI()
@@ -65,13 +148,10 @@ MisereConsoleUI::MisereConsoleUI()
 std::array<std::shared_ptr<bgf::Player<char>>, 2> MisereConsoleUI::setup_players() { // Setting up both players
     auto make_player = [this](const std::string& label, char sym) -> std::shared_ptr<bgf::Player<char>> {
         std::string name = prompt_player_name(label); // Prompts the user to enter the player's name
-        bgf::PlayerType type = prompt_player_type(label); // Prompts the user to choose the player's type
+        bgf::PlayerType type = prompt_player_type(label); // Prompts the user to choose the player's type (Human, Random or Smart AI)
 
-        // TODO (Smart AI): when the AI player class is ready, replace this loop with:
-        // if (type == bgf::PlayerType::AI) return std::make_shared<YourAIPlayer>(name, sym);
-        while (type == bgf::PlayerType::AI) { // Smart AI is not added yet, so ask again
-            std::cout << "Smart AI is not available in this game. Please choose Human or Random.\n";
-            type = prompt_player_type(label);
+        if (type == bgf::PlayerType::AI) { // Smart AI chosen
+            return std::make_shared<MisereMinimaxPlayer>(name, sym);
         }
 
         if (type == bgf::PlayerType::RANDOM) {

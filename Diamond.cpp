@@ -1,4 +1,5 @@
 #include "Diamond.h"
+#include <algorithm>
 #include <cstdlib>
 #include <iostream>
 #include <limits>
@@ -86,6 +87,126 @@ std::vector<bgf::Move<char>> DiamondBoard::get_valid_moves(char symbol) const {
     return moves;
 }
 
+bool DiamondBoard::undo_move(const bgf::Move<char>& move) {
+    int x = move.get_x(); // Extracts the row index from the move
+    int y = move.get_y(); // Extracts the column index from the move
+
+    if (!is_inside_diamond(x, y) || board[x][y] == BLANK) { // Nothing to undo if the cell is outside the diamond or already empty
+        return false;
+    }
+
+    board[x][y] = BLANK; // Empties the cell again
+    --n_moves;
+    return true;
+}
+
+std::unique_ptr<bgf::Board<char>> DiamondBoard::clone() const {
+    return std::make_unique<DiamondBoard>(*this); // Copies the whole board (the copy constructor copies the grid and n_moves)
+}
+
+//DiamondMinimaxPlayer
+
+DiamondMinimaxPlayer::DiamondMinimaxPlayer(std::string name, char symbol)
+    : bgf::Player<char>(std::move(name), symbol, bgf::PlayerType::AI), // Same as a normal player but its type is AI
+      opponent("Opponent", (symbol == 'X') ? 'O' : 'X', bgf::PlayerType::HUMAN) { // The other player uses the other symbol (built once, not at every recursive call)
+}
+
+int DiamondMinimaxPlayer::count_runs(const std::vector<std::vector<char>>& matrix, char s) const {
+    const int dir_row[4] = { 0, 1, 1, 1 }; // Row step of each direction: horizontal, vertical, diagonal, anti-diagonal
+    const int dir_col[4] = { 1, 0, 1, -1 }; // Column step of each direction
+    int n = static_cast<int>(matrix.size()); // The grid is n x n (7 x 7)
+    int score = 0;
+
+    for (int i = 0; i < n; ++i) {
+        for (int j = 0; j < n; ++j) {
+            if (matrix[i][j] != s) continue; // A run can only start on a cell that holds the symbol
+
+            for (int d = 0; d < 4; ++d) {
+                int prev_i = i - dir_row[d]; // The cell just before (i, j) in this direction
+                int prev_j = j - dir_col[d];
+                bool continues_a_run = prev_i >= 0 && prev_i < n && prev_j >= 0 && prev_j < n && matrix[prev_i][prev_j] == s;
+                if (continues_a_run) continue; // Count each run once, from its first cell only
+
+                int length = 0; // Length of the run that starts at (i, j)
+                int ci = i, cj = j;
+                while (ci >= 0 && ci < n && cj >= 0 && cj < n && matrix[ci][cj] == s) {
+                    ++length;
+                    ci += dir_row[d];
+                    cj += dir_col[d];
+                }
+                if (length >= 2) { // Single marks are not a line yet
+                    score += length * length; // Squared, so a line of 4 is worth much more than two lines of 2
+                }
+            }
+        }
+    }
+    return score;
+}
+
+int DiamondMinimaxPlayer::evaluate(const bgf::Board<char>& sim_board) const {
+    const std::vector<std::vector<char>>& matrix = sim_board.get_board_matrix(); // The real symbols on the copy of the board
+    return count_runs(matrix, this->symbol) - count_runs(matrix, opponent.get_symbol()); // Good for me if my lines are longer than his
+}
+
+int DiamondMinimaxPlayer::minimax(bgf::Board<char>& sim_board, int depth, int alpha, int beta, bool is_maximizing) const {
+    if (sim_board.is_win(*this)) return WIN_SCORE - depth; // I won (winning sooner is better)
+    if (sim_board.is_win(opponent)) return depth - WIN_SCORE; // The opponent won (losing later is less bad)
+    if (sim_board.is_draw(*this)) return 0; // Board is full and nobody won
+    if (depth == MAX_DEPTH) return evaluate(sim_board); // Stop looking ahead and just estimate how good the position is
+
+    if (is_maximizing) { // My turn: I pick the move with the highest score
+        int best_score = std::numeric_limits<int>::min();
+        for (const auto& move : sim_board.get_valid_moves(this->symbol)) {
+            sim_board.update_board(move); // Try the move
+            best_score = std::max(best_score, minimax(sim_board, depth + 1, alpha, beta, false)); // See what the opponent can do after it
+            sim_board.undo_move(move); // Take the move back (backtracking)
+
+            alpha = std::max(alpha, best_score); // Best score I am already sure to get
+            if (alpha >= beta) break; // The opponent would never allow this branch, so stop exploring it (pruning)
+        }
+        return best_score;
+    }
+    else { // Opponent's turn: he picks the move with the lowest score for me
+        int best_score = std::numeric_limits<int>::max();
+        for (const auto& move : sim_board.get_valid_moves(opponent.get_symbol())) {
+            sim_board.update_board(move);
+            best_score = std::min(best_score, minimax(sim_board, depth + 1, alpha, beta, true));
+            sim_board.undo_move(move);
+
+            beta = std::min(beta, best_score); // Best score the opponent is already sure to force
+            if (alpha >= beta) break; // I would never allow this branch, so stop exploring it (pruning)
+        }
+        return best_score;
+    }
+}
+
+std::optional<bgf::Move<char>> DiamondMinimaxPlayer::choose_move() {
+    const bgf::Board<char>* board = this->get_board_ptr(); // The real board (read only)
+    if (!board) return std::nullopt;
+
+    std::unique_ptr<bgf::Board<char>> sim_board = board->clone(); // Private copy to experiment on
+    if (!sim_board) return std::nullopt;
+
+    std::vector<bgf::Move<char>> candidates = sim_board->get_valid_moves(this->symbol); // All moves I can play now
+    if (candidates.empty()) return std::nullopt;
+
+    int best_score = std::numeric_limits<int>::min();
+    std::optional<bgf::Move<char>> best_move = std::nullopt;
+
+    for (const auto& move : candidates) {
+        sim_board->update_board(move); // Try my move
+        int score = minimax(*sim_board, 1, best_score, std::numeric_limits<int>::max(), false); // Now it is the opponent's turn (best_score as alpha skips moves that cannot beat the best one)
+        sim_board->undo_move(move); // Take it back
+
+        if (score > best_score) { // Keep the best move found so far
+            best_score = score;
+            best_move = move;
+        }
+    }
+
+    return best_move;
+}
+
 //DiamondConsoleUI
 
 DiamondConsoleUI::DiamondConsoleUI()
@@ -95,13 +216,10 @@ DiamondConsoleUI::DiamondConsoleUI()
 std::array<std::shared_ptr<bgf::Player<char>>, 2> DiamondConsoleUI::setup_players() { // Setting up both players
     auto make_player = [this](const std::string& label, char sym) -> std::shared_ptr<bgf::Player<char>> {
         std::string name = prompt_player_name(label); // Prompts the user to enter the player's name
-        bgf::PlayerType type = prompt_player_type(label); // Prompts the user to choose the player's type
+        bgf::PlayerType type = prompt_player_type(label); // Prompts the user to choose the player's type (Human, Random or Smart AI)
 
-        // TODO (Smart AI): when the AI player class is ready, replace this loop with:
-        // if (type == bgf::PlayerType::AI) return std::make_shared<YourAIPlayer>(name, sym);
-        while (type == bgf::PlayerType::AI) { // Smart AI is not added yet, so ask again
-            std::cout << "Smart AI is not available in this game. Please choose Human or Random.\n";
-            type = prompt_player_type(label);
+        if (type == bgf::PlayerType::AI) { // Smart AI chosen
+            return std::make_shared<DiamondMinimaxPlayer>(name, sym);
         }
 
         if (type == bgf::PlayerType::RANDOM) {

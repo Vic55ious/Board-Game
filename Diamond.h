@@ -26,6 +26,25 @@ public:
     bool is_win(const bgf::Player<char>& player) const override; //Checks for a win (a line of 3 and a line of 4 in different directions)
     bool is_draw(const bgf::Player<char>& player) const override; //Checks for a draw when all 25 cells are filled with no winner
     std::vector<bgf::Move<char>> get_valid_moves(char symbol) const override; //Returns all available empty cells for a move
+    bool undo_move(const bgf::Move<char>& move) override; //Removes a mark from the board (the AI uses it to take back a tried move)
+    std::unique_ptr<bgf::Board<char>> clone() const override; //Returns a private copy of the board (the AI tries moves on the copy, not on the real board)
+};
+
+class DiamondMinimaxPlayer : public bgf::Player<char> {
+private:
+    static constexpr int MAX_DEPTH = 4; //How many moves ahead the AI looks (searching until the game ends would take far too long on 25 cells)
+    static constexpr int WIN_SCORE = 1000; //Score of a sure win (a sooner win scores higher)
+
+    bgf::Player<char> opponent; //Stand-in for the other player, because is_win() needs a Player
+
+    int count_runs(const std::vector<std::vector<char>>& matrix, char s) const; //Scores the lines of symbol s on the board (longer lines score more)
+    int evaluate(const bgf::Board<char>& sim_board) const; //Scores an unfinished position: my lines minus the opponent's lines
+    int minimax(bgf::Board<char>& sim_board, int depth, int alpha, int beta, bool is_maximizing) const; //Minimax with alpha-beta pruning and a depth limit
+
+public:
+    DiamondMinimaxPlayer(std::string name, char symbol);
+
+    std::optional<bgf::Move<char>> choose_move() override; //Picks the best move using minimax
 };
 
 class DiamondConsoleUI : public bgf::ConsoleUI<char> {
