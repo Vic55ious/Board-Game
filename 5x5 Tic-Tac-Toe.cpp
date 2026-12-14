@@ -1,6 +1,7 @@
 #include "5x5 Tic-Tac-Toe.h"
 #include <iostream>
 #include <limits>
+#include <algorithm>
 
 using namespace std;
 
@@ -81,6 +82,26 @@ bool FiveByFiveBoard::update_board(const bgf::Move<char> &move)
     return true;
 }
 
+bool FiveByFiveBoard::undo_move(const bgf::Move<char> &move)
+{
+    int x = move.get_x();
+    int y = move.get_y();
+
+    if (!in_bounds(x, y) || board[x][y] == BLANK)
+    {
+        return false;
+    }
+
+    board[x][y] = BLANK;
+    n_moves--;
+    return true;
+}
+
+unique_ptr<bgf::Board<char>> FiveByFiveBoard::clone() const
+{
+    return make_unique<FiveByFiveBoard>(*this);
+}
+
 bool FiveByFiveBoard::is_win(const bgf::Player<char> &player) const
 {
     if (n_moves < 24)
@@ -143,6 +164,105 @@ vector<bgf::Move<char>> FiveByFiveBoard::get_valid_moves(char symbol) const
     return moves;
 }
 
+// ==================== FiveByFiveAIPlayer ====================
+
+FiveByFiveAIPlayer::FiveByFiveAIPlayer(string name, char symbol)
+    : bgf::Player<char>(name, symbol, bgf::PlayerType::AI)
+{
+}
+
+char FiveByFiveAIPlayer::opponent_symbol() const
+{
+    return (this->symbol == 'X') ? 'O' : 'X';
+}
+
+int FiveByFiveAIPlayer::minimax(FiveByFiveBoard &board, int depth, int alpha, int beta, bool is_maximizing)
+{
+    // Base case: If the game is over or depth limit reached, evaluate the board
+    if (depth == 0 || board.get_n_moves() >= 24)
+    {
+        return board.count_three(this->symbol) - board.count_three(opponent_symbol());
+    }
+
+    if (is_maximizing)
+    {
+        int best = -1000000;
+        for (const auto &move : board.get_valid_moves(this->symbol))
+        {
+            board.update_board(move);
+            best = max(best, minimax(board, depth - 1, alpha, beta, false));
+            board.undo_move(move);
+
+            alpha = max(alpha, best);
+            if (beta <= alpha)
+            {
+                break; // Alpha-Beta Cutoff
+            }
+        }
+        return best;
+    }
+    else
+    {
+        int best = 1000000;
+        for (const auto &move : board.get_valid_moves(opponent_symbol()))
+        {
+            board.update_board(move);
+            best = min(best, minimax(board, depth - 1, alpha, beta, true));
+            board.undo_move(move);
+
+            beta = min(beta, best);
+            if (beta <= alpha)
+            {
+                break; // Alpha-Beta Cutoff
+            }
+        }
+        return best;
+    }
+}
+
+optional<bgf::Move<char>> FiveByFiveAIPlayer::choose_move()
+{
+    const bgf::Board<char> *base = this->get_board_ptr();
+    if (!base)
+    {
+        return nullopt;
+    }
+
+    auto cloned = base->clone();
+    FiveByFiveBoard *sim = dynamic_cast<FiveByFiveBoard *>(cloned.get());
+    if (!sim)
+    {
+        return nullopt;
+    }
+
+    vector<bgf::Move<char>> moves = sim->get_valid_moves(this->symbol);
+    if (moves.empty())
+    {
+        return nullopt;
+    }
+
+    bgf::Move<char> best_move = moves[0];
+    int best_score = -1000000;
+    int alpha = -1000000;
+    int beta = 1000000;
+
+    for (const auto &move : moves)
+    {
+        sim->update_board(move);
+        int score = minimax(*sim, 2, alpha, beta, false);
+        sim->undo_move(move);
+
+        if (score > best_score)
+        {
+            best_score = score;
+            best_move = move;
+        }
+        alpha = max(alpha, best_score);
+    }
+
+    return best_move;
+}
+
 // ==================== FiveByFiveConsoleUI ====================
 
 FiveByFiveConsoleUI::FiveByFiveConsoleUI()
@@ -161,6 +281,10 @@ array<shared_ptr<bgf::Player<char>>, 2> FiveByFiveConsoleUI::setup_players()
     {
         players[0] = make_shared<bgf::Player<char>>(name1, 'X', bgf::PlayerType::HUMAN);
     }
+    else if (type1 == bgf::PlayerType::AI)
+    {
+        players[0] = make_shared<FiveByFiveAIPlayer>(name1, 'X');
+    }
     else
     {
         players[0] = make_shared<bgf::RandomPlayer<char>>(name1, 'X');
@@ -172,6 +296,10 @@ array<shared_ptr<bgf::Player<char>>, 2> FiveByFiveConsoleUI::setup_players()
     if (type2 == bgf::PlayerType::HUMAN)
     {
         players[1] = make_shared<bgf::Player<char>>(name2, 'O', bgf::PlayerType::HUMAN);
+    }
+    else if (type2 == bgf::PlayerType::AI)
+    {
+        players[1] = make_shared<FiveByFiveAIPlayer>(name2, 'O');
     }
     else
     {
