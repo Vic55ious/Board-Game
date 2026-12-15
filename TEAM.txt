@@ -1,24 +1,24 @@
 // File with team details and who did which part of the code
 SECTION:       S15-S16
 
-ZIP_FILE:      A3_S15-S16_Part1_AYA_20250537_20250440_20250318_20251442.zip
+ZIP_FILE:      A3_S15-S16_Part2_AYA_20250537_20250440_20250318_20251442.zip
 
 ID1:           20250537
 NAME1:         Mohamed Ahmed Mohamed Mohamed Abu Khuzaim
-FILES1:        
+FILES1:        Misere.h - Misere.cpp - Diamond.h - Diamond.cpp - Memory.h - Memory.cpp - Numerical.h - Numerical.cpp - Infinity.h - Infinity.cpp
 
 ID2:           20250440
 NAME2:         Omar Mohamed Mohamed Mokhtar
-FILES2:        main.cpp (Menu)
+FILES2:        main.cpp (Menu) - 5x5 Tic-Tac-Toe.h - 5x5 Tic-Tac-Toe.cpp - Word Tic-tac-toe.h - Word Tic-tac-toe.cpp - Memory.h - Memory.cpp - Numerical.h - Numerical.cpp - Infinity.h - Infinity.cpp
 
 ID3:           20251442
 NAME3:         Mai Hussain Ahmed
-FILES3:        Memory.h - Memory.cpp
+FILES3:        FourByFour_Game.h - FourByFour_Game.cpp - Pyramid_Game.h - Pyramid_Game.cpp - Memory.h - Memory.cpp - Numerical.h - Numerical.cpp - Infinity.h - Infinity.cpp
 
 ID4:           20250318
 NAME4:         Simon Saeed Anwar
-FILES4:        Numerical.h - Numerical.cpp
+FILES4:        SUS.h - SUS.cpp - FourInARow.h - FourInARow.cpp - Memory.h - Memory.cpp - Numerical.h - Numerical.cpp - Infinity.h - Infinity.cpp
 
 GITHUB:        https://github.com/Vic55ious/Board-Game
 VIDEO_DESIGN:  https://youtube.com/...
-VIDEO_GUI:     https://youtube.com/...   (leave blank if no GUI)
+VIDEO_GUI:     https://drive.google.com/file/d/1GZXr8sq-zdxK8s2ip4JM3qOCyP2Sl2wc/view?usp=sharing
